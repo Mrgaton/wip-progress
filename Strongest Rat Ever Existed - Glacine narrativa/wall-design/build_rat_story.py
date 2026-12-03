@@ -94,22 +94,23 @@ def room(story,start,end,group,palette,style):
             }[style]
             points=mirror([(x*k, (y-2.1)*k+2.1) for x,y in profile],side)
             offset=start+layer*.15
+            motion = dict(approach=4+layer*.7, depart=-min(4.5+1.2*layer,z-7.8))
             story.path(offset,end,points,z,main if layer in (0,2) else trim,group,
-                       thick=(.39 if layer==0 else .30)*k,opacity=.90-.1*layer,fade=.8,depth=.68)
+                       thick=(.39 if layer==0 else .30)*k,opacity=.90-.1*layer,fade=.8,depth=.68,**motion)
             # Facade surfaces behind the wire outlines, visible around the note lane.
             story.plane(offset,end,side*(9.17*k),2.1-2.0*k,2.1*k,10.6*k,z+.8,
-                        shade,group,opacity=.63-.085*layer,depth=.6)
+                        shade,group,opacity=.63-.085*layer,depth=.6,**motion)
             for rail in range(3):
                 x=(4.6+.88*rail)*k
                 y=(-.19+.57*rail-2.1)*k+2.1
                 story.line(offset,end,(side*x,y),(side*(x+k*2.9),y+.30*k),z-.7,
-                           trim,group,thick=.21*k,opacity=.59)
+                           trim,group,thick=.21*k,opacity=.59,**motion)
             if style=='choir':
                 for ray in range(5):
                     x=(4.50+ray*.68)*k
                     story.line(offset,end,(side*x,(7.1-ray*.53-2.1)*k+2.1),
                                (side*(x+1.25*k),(8.37-ray*.23-2.1)*k+2.1),
-                               z+1,trim,group,thick=.17*k,opacity=.68)
+                               z+1,trim,group,thick=.17*k,opacity=.68,**motion)
 
 
 def travel_strip(story,beat,group,color,backward=False,offset=0):
@@ -329,7 +330,8 @@ def write_choreography(story):
         # Chunks retain the same world layer while staying reasonably short-lived.
         for begin in range(start,end,24):
             room(story,begin,min(begin+25,end),group,palette,style)
-        story.move(start,group,3.2,(0,1.9,10),(0,-.12,-.55),(0,0,0))
+        if group!='segundo-combate':
+            story.move(start,group,3.2,(0,1.9,10),(0,-.12,-.55),(0,0,0))
 
     for i,(beat,backward) in enumerate(((8,False),(24.8,True),(46,False),(74.97,False),
                     (109,True),(683,False),(691,True),(708.8,False),(844,True))):
