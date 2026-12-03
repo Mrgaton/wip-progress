@@ -8,6 +8,8 @@ from pathlib import Path
 import shutil
 import tempfile
 
+from rat_architecture import build_architecture, validate_architecture
+
 MAP = 'ExpertPlusStandard.dat'
 GLOBAL = 'story.visibility'
 ROAD = (0.12, .48, .46)
@@ -80,46 +82,6 @@ def mirror(points, side):
     return [(x*side,y) for x,y in points]
 
 
-def room(story,start,end,group,palette,style):
-    main,trim,shade=palette
-    for side in (-1,1):
-        for layer,z in enumerate((12,19,29,44)):
-            # Use layers with comparable apparent width from the player's viewpoint.
-            k=z/17
-            profile={
-                'street':[(3.9,-.35),(7.7,-.35),(7.7,5.75),(6.1,5.75),(6.1,8.35),(3.1,8.35)],
-                'shutter':[(3.32,-.4),(7.9,.85),(8.2,6.20),(6.55,8.9),(2.65,8.2)],
-                'arena':[(3.8,-.52),(8.1,-.28),(9.05,2.4),(8.8,5.6),(6.8,8.5),(2.85,8.3)],
-                'choir':[(4.12,-.55),(8.65,1.15),(9.0,4.7),(7.65,7.3),(4.1,9.0),(1.6,9.25)],
-            }[style]
-            points=mirror([(x*k, (y-2.1)*k+2.1) for x,y in profile],side)
-            offset=start+layer*.15
-            motion = dict(approach=4+layer*.7, depart=-min(4.5+1.2*layer,z-7.8))
-            story.path(offset,end,points,z,main if layer in (0,2) else trim,group,
-                       thick=(.39 if layer==0 else .30)*k,opacity=.90-.1*layer,fade=.8,depth=.68,**motion)
-            # Facade surfaces behind the wire outlines, visible around the note lane.
-            story.plane(offset,end,side*(9.17*k),2.1-2.0*k,2.1*k,10.6*k,z+.8,
-                        shade,group,opacity=.63-.085*layer,depth=.6,**motion)
-            for rail in range(3):
-                x=(4.6+.88*rail)*k
-                y=(-.19+.57*rail-2.1)*k+2.1
-                story.line(offset,end,(side*x,y),(side*(x+k*2.9),y+.30*k),z-.7,
-                           trim,group,thick=.21*k,opacity=.59,**motion)
-            if style=='street' and layer < 2:
-                for window in range(7):
-                    column,row=window%2,window//2
-                    story.plane(offset+window*.17,end,side*(7.9+column*.74)*k,
-                                (1.55+row*1.12-2.1)*k+2.1,.38*k,.53*k,z+.15,
-                                ROAD if window%3==0 else AMBER,group,
-                                opacity=.44,depth=.24,**motion)
-            if style=='choir':
-                for ray in range(5):
-                    x=(4.50+ray*.68)*k
-                    story.line(offset,end,(side*x,(7.1-ray*.53-2.1)*k+2.1),
-                               (side*(x+1.25*k),(8.37-ray*.23-2.1)*k+2.1),
-                               z+1,trim,group,thick=.17*k,opacity=.68,**motion)
-
-
 def travel_strip(story,beat,group,color,backward=False,offset=0):
     # Several crosswalk bars flank the note lane and travel in one clear direction.
     for i in range(6):
@@ -151,7 +113,7 @@ def rush(story,beat,duration,group,palette,mode='out'):
         delay=i*.32
         if mode=='in':
             delay=(4-i)*.32
-        k=z/15
+        k=min(z/15,1.18)
         for side in (-1,1):
             profile=[(3.68,-.55),(6.6,.18),(7.7,5.65),(5.5,8.8),(2.05,9.0)]
             shape=mirror([(x*k,(y-2.1)*k+2.1) for x,y in profile],side)
@@ -213,17 +175,6 @@ def claw(story,beat,group,color,side):
     story.move(beat,group,2.9,(side*4,2,3),(0,0,0),(-side*2.0,-.3,-1))
 
 
-def book_frame(story):
-    group='cuento-marco'
-    for z,col,k in [(16,AMBER,1),(24,VIOLET,1.45),(36,DARK,2.0)]:
-        for side in (-1,1):
-            points=mirror([(2.95*k,-.8),(7.4*k,-.4),(7.7*k,6.25*k),
-                           (5.7*k,8.2*k),(1.25*k,8.2*k)],side)
-            story.path(395,459,points,z,col,group,thick=.30*k,opacity=.82,depth=.70)
-    story.move(395,group,4,(0,-3,8),(0,.2,-.4),(0,0,0))
-    story.move(453,group,6,(0,0,0),(0,1.8,2),(0,7,9))
-
-
 def clock(story):
     group='cuento-reloj'
     center=(-6.2,6.0)
@@ -248,7 +199,6 @@ def drawing(story,beat,end,group,paths,z):
 
 
 def fairy_tale(story):
-    book_frame(story)
     clock(story)
     # Keep the warrior's insignia below the overhead frame. The straight blade
     # and pointed shield are behind the note lane, separate from the rat reveal.
@@ -309,35 +259,6 @@ def fairy_tale(story):
     story.move(445.1,cheese,1.8,(.5,-.35,4),(0,.10,0),(0,0,0))
 
 
-def melodic_ribbon(story,beat,stop,group,color,index):
-    # Five coherent light paths cross the roof, with related reflections below.
-    for side in (-1,1):
-        for band in range(5):
-            z=13+band*4.3
-            k=z/18
-            phase=(index+band)*pi/5
-            top=[(side*(2.5+i*1.51)*k,(7.05+band*.25+sin(phase+i*.80)*1.24-2.1)*k+2.1) for i in range(5)]
-            floor=[(side*(3.25+i*1.45)*k,-.42+.45*sin(i*.80+phase)) for i in range(5)]
-            story.path(beat+band*.26,stop,top,z,color if band%2==0 else VIOLET,group,
-                       thick=.26*k,stagger=.10,opacity=.81-.06*band,depart=-3)
-            story.path(beat+.6+band*.26,stop,floor,z,BLUE,group,thick=.21*k,
-                       stagger=.10,opacity=.56-.045*band,depart=-3)
-    story.move(beat,group,stop-beat,(0,-.65,6),(0,.53,0),(0,-.24,-1))
-
-
-def charge(story,start,end):
-    for i,(beat,spread) in enumerate(((587,1.4),(595,.95),(603,.55),(611,.15),(619,-.10),(627,-.35),(635,-.55),(643,-.75))):
-        group=f'reja-compresion-{i}'
-        for side in (-1,1):
-            for tooth in range(7):
-                x=side*(4.4+tooth*.68)
-                y=1.9+tooth*.15
-                story.line(beat+tooth*.22,min(end,beat+8.8),(x,-.4),(x+side*.5,y+5.25),
-                           14+tooth*1.35,CORAL if tooth%2==0 else AMBER,group,
-                           thick=.38,depth=.56,fade=.40,opacity=.87)
-        story.move(beat,group,5.8,(0,3.6,11+spread),(0,1.25,1.2),(0,0,spread))
-
-
 def special_tag(story,beat,i):
     group=f'firma-{i}'
     for j in range(3):
@@ -354,7 +275,7 @@ def fractured_ceiling(story):
             group=f'fractura-drop-{side}-{i}'
             beat=667+i*.37
             z=13+3.8*i
-            k=z/17
+            k=min(z/17,1.13)
             base=[(.68,9.3),(2.3,7.85),(4.1,8.48),(5.5,6.41),(8.2,5.15),(9.8,2.38)]
             rays=[(x*k,(y-2.1)*k+2.1) for x,y in base]
             shape=mirror(rays,side)
@@ -373,7 +294,7 @@ def secret_weapon(story):
         beat=747+1.68*ring
         z=21+ring*3
         group=f'onda-secreta-{ring}'
-        k=z/21
+        k=min(z/21,1.1)
         # The wave opens as a broad crescent across the upper view and spills
         # into the flanks, with a related reflection under the note corridor.
         profile=[(0,9.8),(2.1,9.22),(4.2,8.85),(6.1,7.55),(8.1,5.7),(9.7,3.8),(10.5,1.05)]
@@ -389,26 +310,7 @@ def secret_weapon(story):
 
 
 def write_choreography(story):
-    themes=[
-        (3,75,'street','calle',(MINT,ROAD,DARK)),
-        (75,139,'shutter','trampa',(CORAL,AMBER,(.34,.14,.21))),
-        (139,247,'arena','primer-combate',(MINT,BLUE,(.13,.25,.34))),
-        (247,299,'arena','segunda-ronda',(CORAL,VIOLET,(.32,.14,.29))),
-        (299,331,'shutter','reten',(CORAL,AMBER,(.32,.13,.20))),
-        (331,395,'arena','escape',(MINT,VIOLET,(.13,.27,.25))),
-        (459,587,'choir','melodia',(BLUE,VIOLET,(.15,.22,.38))),
-        (587,651,'shutter','carga',(CORAL,VIOLET,(.29,.13,.21))),
-        (667,747,'arena','segundo-combate',(MINT,VIOLET,(.12,.28,.33))),
-        (747,767,'choir','arma',(MINT,PALE,(.15,.25,.40))),
-        (795,819,'shutter','ultimo-regreso',(CORAL,AMBER,(.27,.14,.25))),
-        (819,859,'choir','ultimo-acorde',(VIOLET,MINT,(.16,.22,.38))),
-    ]
-    for start,end,style,group,palette in themes:
-        # Chunks retain the same world layer while staying reasonably short-lived.
-        for begin in range(start,end,24):
-            room(story,begin,min(begin+25,end),group,palette,style)
-        if group!='segundo-combate':
-            story.move(start,group,3.2,(0,1.9,10),(0,-.12,-.55),(0,0,0))
+    build_architecture(story)
 
     for i,(beat,backward) in enumerate(((8,False),(24.8,True),(46,False),(74.97,False),
                     (109,True),(683,False),(691,True),(708.8,False),(844,True))):
@@ -421,9 +323,6 @@ def write_choreography(story):
             x=side*(3.7+(i%6)*.73)
             story.line(b,b+.62,(x,.65),(x+side*.48,5.1-(i%3)*.65),13.1+i*.36,
                        AMBER if i%3==0 else CORAL,'dientes',thick=.46,opacity=.81,fade=.15,depart=-1)
-    story.move(89.5,'trampa',6.9,(0,0,0),(0,-.35,-1.6),(0,1.6,4))
-    story.move(105.4,'trampa',8,(0,1.6,4),(0,2.8,2),(0,0,0))
-    story.move(130.9,'trampa',8.1,(0,0,0),(0,-.25,-2),(0,3.7,11))
     rush(story,139,4.6,'apertura-1',(MINT,VIOLET))
 
     for i,(beat,color,side) in enumerate(((166,MINT,-1),(203,VIOLET,1),(219,CORAL,-1),
@@ -437,18 +336,11 @@ def write_choreography(story):
     sign(story,'ROUND 2',251.07,261.95,'anuncio-ronda',AMBER)
     sign(story,'FIGHT!',262.5,266.4,'anuncio-combate',PALE,snap=True)
     rush(story,266.97,4.5,'apertura-ronda',(CORAL,AMBER))
-    story.move(313.5,'reten',7,(0,0,0),(.9,-.42,-.8),(0,-2.8,6))
-    story.move(386,'escape',8.9,(0,0,0),(0,1,1),(0,3,13))
     fairy_tale(story)
 
-    for i,(beat,end) in enumerate(((459,483),(483,515),(515,547),(547,571),(571,587),
-                                    (819,843),(843,863.25))):
-        melodic_ribbon(story,beat,end,f'cinta-{i}',(BLUE,MINT,PALE,VIOLET)[i%4],i)
-    charge(story,587,651)
     rush(story,651,5.1,'subida-final',(CORAL,VIOLET),'in')
     rush(story,658,3,'contraccion',(VIOLET,CORAL),'in')
     fractured_ceiling(story)
-    story.move(667,'segundo-combate',5.9,(0,-1,5),(0,.85,-2.2),(0,0,0))
     rush(story,687,3.7,'frase-frente-fondo',(VIOLET,MINT))
     rush(story,710,4.5,'respuesta-estribillo',(MINT,BLUE),'in')
     secret_weapon(story)
@@ -463,28 +355,6 @@ def write_choreography(story):
     story.animate(0,GLOBAL,0,dissolve=[[1,0]])
     story.animate(766.25,GLOBAL,.75,dissolve=[[1,0],[0,1]])
     story.animate(795,GLOBAL,.28,dissolve=[[0,0],[1,1]])
-
-
-def response_to_audio(story, path):
-    with path.open(encoding='utf-8-sig') as file:
-        cues=json.load(file)['cues']
-    sections=[
-        (8,75,'calle'),(76,138,'trampa'),(140,247,'primer-combate'),
-        (271,298,'segunda-ronda'),(301,330,'reten'),(332,387,'escape'),
-        (462,586,'melodia'),(588,647,'carga'),(670,746,'segundo-combate'),
-        (749,765,'arma'),(797,818,'ultimo-regreso'),(822,855,'ultimo-acorde'),
-    ]
-    for lo,hi,group in sections:
-        # Whole facades breathe with combined attacks. Smaller transient sparks would
-        # compete with the action already assigned to the lyric.
-        selected=[c for c in cues if lo<=c['beats']<hi and c['class']=='hit']
-        last=lo-4
-        for cue in selected:
-            beat=cue['beats']
-            if beat-last<3:
-                continue
-            story.pulse(beat,group,1.45,high=.99,low=.76)
-            last=beat
 
 
 DROP_RANGES=((139,395),(667,767),(795,859))
@@ -530,14 +400,25 @@ def bass_drop_panels(story, analysis_path, notes):
         bounce=round((beat-start+.13)/anim_length,7)
         return_to_floor=round(min(1,(beat-start+.29)/anim_length),7)
         group=f'{BASS_PLATE_PREFIX}{beat:.3f}'
-        color=MINT if lo==667 or beat<219 else CORAL
-        if lo==667 and beat>=747:
-            color=PALE
+        # Materials follow the location: cave fragments, arena grilles,
+        # masonry, drain baffles, rail sleepers, or the final shutter blades.
+        materials=(
+            (247,((1.3,.80,1.74),(.83,1.35,1.03),(1.06,1.13,1.41)),((.43,.49,.50),ROAD,(.44,.32,.28)),7,3.63),
+            (299,((.81,2.38,.67),(1.46,1.22,.67),(1.12,1.66,.67)),(CORAL,AMBER,CORAL),0,3.43),
+            (331,((1.15,.88,1.53),(.85,.51,1.53),(1.35,.67,1.53)),((.64,.29,.19),AMBER,(.62,.24,.25)),6,3.71),
+            (395,((.73,2.40,.63),(1.06,1.56,.63),(.57,2.12,.63)),(PALE,ROAD,ROAD),0,3.62),
+            (747,((1.45,.64,2.65),(1.17,.73,2.0),(.77,1.26,1.06)),(MINT,VIOLET,BLUE),4,3.47),
+            (767,((1.45,.64,2.65),(1.17,.73,2.0),(.77,1.26,1.06)),(PALE,MINT,PALE),4,3.47),
+            (859,((.76,2.10,.73),(1.24,1.12,.78),(1.42,.84,1.25)),(CORAL,VIOLET,MINT),0,3.49),
+        )
+        _,sizes,colors,tilt,x=next((m for m in materials if beat<m[0]),materials[-1])
+        variant=index%3
+        w,h,thickness=sizes[variant]
         for direction in (-1,1) if strong else (side,):
-            story.plane(start,stop,direction*(3.28 if strong else 3.12),-.35,
-                        1.34 if strong else .97,2.25 if strong else 1.63,
-                        10.2 if strong else 11.4,color,group,
-                        depth=.74 if strong else .54,opacity=.93 if strong else .81,fade=.13)
+            story.plane(start,stop,direction*x,-.39,w*(1.12 if strong else 1),h*(1.17 if strong else 1),
+                        10.15 if strong else 11.3+variant*.4,colors[variant],group,
+                        angle=-direction*tilt*(1+.3*variant),depth=thickness,
+                        opacity=.93 if strong else .81,fade=.13)
         story.animate(start,group,anim_length,offsetPosition=[
             [0,5.1 if strong else 4.65,0,0],
             [0,0,0,landing,'easeInQuad'],
@@ -555,18 +436,17 @@ def write(path, value):
     path.write_text(json.dumps(value,ensure_ascii=False,separators=(',',':'),allow_nan=False)+'\n',encoding='utf-8')
 
 
-def build(source, first_cut, destination):
+def build(source, narrative, destination):
     if destination.exists():
         raise FileExistsError(destination)
     original=read(source/MAP)
     chart=deepcopy(original)
-    info=read(first_cut/'Info.dat')
+    info=read(narrative/'Info.dat')
     assert info['_beatsPerMinute']==360 and not chart['bpmEvents'] and not info['_songTimeOffset']
     if any(WIP_START<n['b']<WIP_END for n in chart['colorNotes']):
         raise ValueError('The reserved interval has since been mapped.')
     story=Story()
     write_choreography(story)
-    response_to_audio(story,first_cut/'wall-design'/'audio-cues.json')
     bass_drop_panels(story,source/'acentos-para-muros.json',chart['colorNotes'])
     data=chart.setdefault('customData',{})
     data['fakeObstacles']=sorted(data.get('fakeObstacles',[])+story.walls,key=lambda w:w['b'])
@@ -574,6 +454,7 @@ def build(source, first_cut, destination):
     used={t for w in story.walls for t in w['customData']['track']}
     assert all(e['d']['track'] in used for e in story.events)
     assert all(w['customData']['uninteractable'] for w in story.walls)
+    validate_architecture(story.walls,story.events)
     assert all(w['b']>=WIP_END or w['b']+w['d']<=WIP_START+1e-8 for w in story.walls)
     assert all(v==chart[k] for k,v in original.items() if k!='customData')
     assert all(v==data[k] for k,v in original['customData'].items())
@@ -589,7 +470,8 @@ def build(source, first_cut, destination):
         scripts=staging/'wall-design'
         scripts.mkdir()
         shutil.copyfile(Path(__file__),scripts/'build_rat_story.py')
-        shutil.copyfile(first_cut/'wall-design'/'audio-cues.json',scripts/'audio-cues.json')
+        shutil.copyfile(Path(__file__).with_name('rat_architecture.py'),scripts/'rat_architecture.py')
+        shutil.copyfile(narrative/'wall-design'/'audio-cues.json',scripts/'audio-cues.json')
         staging.rename(destination)
     print(f'{len(story.walls)} walls, {len(story.events)} custom events, {len(used)-1} named scenery groups')
 
@@ -597,7 +479,7 @@ def build(source, first_cut, destination):
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('source',type=Path)
-    parser.add_argument('first_cut',type=Path)
+    parser.add_argument('narrative',type=Path)
     parser.add_argument('destination',type=Path)
     args=parser.parse_args()
-    build(args.source,args.first_cut,args.destination)
+    build(args.source,args.narrative,args.destination)
