@@ -247,6 +247,19 @@ def finale(cell,index):
                            1.52,.38,1.57,ICE if i else GREEN,.79)
 
 
+def bulkhead(cell,index):
+    # Successive lower crossbeams tighten the approach before the track opens.
+    for j,(z,depth,top) in enumerate(((12,8.8,6.35),(20.7,9.0,5.75),(29.6,9.1,5.10))):
+        floor(cell,z,depth,(IRON,PINK))
+        cell.block(0,top,z,10.6,.68,depth,IRON,.84)
+        for side in (-1,1):
+            x=side*(5.42-.35*j)
+            cell.block(x,-.45,z+.3,1.52,top+.7,depth-.5,SLATE,.83)
+            cell.edge((side*3.35,top-.12),(side*5.58,top+1.00),z-.06,.91,
+                      .51,LILAC if j!=2 else RED,.83)
+            cell.block(side*4.50,2.1,z+.02,.46,.91,.35,LAMP if j!=2 else RED,.90)
+
+
 # Phrase boundaries from the lyric sheet, refined by the local OGG and the
 # existing mapping bookmarks. The 767–795 music-only WIP interval stays clear.
 SECTIONS=(
@@ -260,7 +273,7 @@ SECTIONS=(
     (395,459,'taberna',tavern,(395,443,)),
     (459,587,'geoda',geode,(459,483,515,547,571)),
     (587,651,'carga',lambda c,i: shutters(c,i,True),(587,595,603,611,619,635,643)),
-    (651,667,'cuello',drain,(655,)),
+    (651,667,'cuello',bulkhead,(655,)),
     (667,747,'viaducto',gorge,(667,687,700,721,731)),
     (747,767,'viaducto-onda',lambda c,i: gorge(c,i,True),(747,)),
     (795,819,'compuertas-finales',lambda c,i: shutters(c,i,True),(795,811)),
