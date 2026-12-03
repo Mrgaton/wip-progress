@@ -250,18 +250,31 @@ def drawing(story,beat,end,group,paths,z):
 def fairy_tale(story):
     book_frame(story)
     clock(story)
-    for side in (-1,1):
-        # A large tin helmet with a conspicuous slit and crest.
-        paths=[
-            (mirror([(0,10.8),(2.18,10.4),(3.72,8.55),(3.68,6.7),(2.65,5.6),(.2,5.6)],side),AMBER,.38),
-            (mirror([(.12,10.82),(.22,12.25),(1.27,11.44),(1.8,10.48)],side),CORAL,.28),
-            (mirror([(.25,8.46),(3.28,8.46),(3.27,7.95),(.25,7.95)],side),PALE,.21),
-            (mirror([(1.29,6.37),(2.58,6.37),(2.95,6.88)],side),AMBER,.25),
-        ]
-        group=f'cuento-casco-{side}'
-        drawing(story,414,443,group,paths,20)
-        story.move(414,group,3.3,(side*6,2.5,5),(0,0,0),(0,0,0))
-        story.move(437.8,group,4.75,(0,0,0),(side*3.6,.65,0),(side*9.5,3.9,8))
+    # Keep the warrior's insignia below the overhead frame. The straight blade
+    # and pointed shield are behind the note lane, separate from the rat reveal.
+    shield=[
+        ([(-2.87,8.15),(-.67,8.52),(1.54,8.15),(1.38,6.70),
+          (.79,5.61),(-.67,4.62),(-2.13,5.61),(-2.72,6.70),(-2.87,8.15)],AMBER,.33),
+        ([(-2.28,7.63),(-.67,7.89),(.94,7.63),(.82,6.87),
+          (.39,6.03),(-.67,5.25),(-1.73,6.03),(-2.16,6.87),(-2.28,7.63)],CORAL,.20),
+        ([(-1.43,6.98),(-.69,7.43),(.05,6.98),(-.69,6.50),(-1.43,6.98)],AMBER,.21),
+    ]
+    sword=[
+        ([(1.20,6.00),(3.63,9.12),(4.36,9.43),(4.16,8.66),(1.88,5.52)],PALE,.29),
+        ([(1.54,5.78),(3.95,8.98)],BLUE,.18),
+        ([(.96,6.30),(2.21,5.35)],AMBER,.34),
+        ([(1.45,5.79),(.62,4.68)],CORAL,.29),
+        ([(.47,4.74),(.79,4.50)],AMBER,.27),
+    ]
+    for name,paths,z,side in (
+        ('cuento-escudo',shield,20.0,-1),
+        ('cuento-espada',sword,21.0,1),
+    ):
+        for points,color,width in paths:
+            story.path(414,440.7,points,z,color,name,thick=width,fade=.39,
+                       depth=.36,opacity=.92)
+        story.move(414,name,2.4,(side*1.35,.2,3),(0,0,0),(0,0,0))
+        story.move(438.2,name,2.5,(0,0,0),(side*.83,.14,.53),(side*3.1,.60,5))
     # Draw both halves at the same instant, on the same depth plane. Keep the
     # whole silhouette overhead, separate from the note lane and the page frame.
     beat,end,z=440.7,453.0,20.5
