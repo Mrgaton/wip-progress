@@ -105,6 +105,13 @@ def room(story,start,end,group,palette,style):
                 y=(-.19+.57*rail-2.1)*k+2.1
                 story.line(offset,end,(side*x,y),(side*(x+k*2.9),y+.30*k),z-.7,
                            trim,group,thick=.21*k,opacity=.59,**motion)
+            if style=='street' and layer < 2:
+                for window in range(7):
+                    column,row=window%2,window//2
+                    story.plane(offset+window*.17,end,side*(7.9+column*.74)*k,
+                                (1.55+row*1.12-2.1)*k+2.1,.38*k,.53*k,z+.15,
+                                ROAD if window%3==0 else AMBER,group,
+                                opacity=.44,depth=.24,**motion)
             if style=='choir':
                 for ray in range(5):
                     x=(4.50+ray*.68)*k
@@ -184,7 +191,7 @@ def sign(story,text,beat,end,group,color):
                         j+=1
                         continue
                     length=len(line[j:])-len(line[j:].lstrip('1'))
-                    story.plane(beat+(6-i)*.075,end,origin+(j+length/2)*cell,7.15+(6-i)*cell,
+                    story.plane(beat+(6-i)*.075,end,origin+(j+length/2)*cell,6.48+(6-i)*cell,
                                 length*cell-.055,.39,19.5,color,group,depth=.7,fade=.31,opacity=.92)
                     j+=length
         origin+=width*cell
@@ -267,7 +274,7 @@ def fairy_tale(story):
     ]
     for side in (-1,1):
         rat.extend((mirror([(2.55,7.72+dy),(4.9,7.72+dy*1.78)],side),PALE,.18) for dy in (-.45,.05,.52))
-    drawing(story,440.7,457,'cuento-rata',rat,19)
+    drawing(story,440.7,457,'cuento-rata',rat,22)
     story.move(440.7,'cuento-rata',2.4,(0,-1.7,11),(0,.18,-.5),(0,0,0))
     story.move(452,'cuento-rata',5,(0,0,0),(0,1.1,4),(0,5.4,11))
 
@@ -309,6 +316,46 @@ def special_tag(story,beat,i):
             y=4.8+j*.9
             story.line(beat+j*.45,beat+2.6,(x,y),(x+side*2.2,y+.46),13.3+j*1.18,
                        VIOLET if j<2 else PALE,group,thick=.40,opacity=.88,fade=.28,depart=-2)
+
+
+def fractured_ceiling(story):
+    for side in (-1,1):
+        for i in range(4):
+            group=f'fractura-drop-{side}-{i}'
+            beat=667+i*.37
+            z=13+3.8*i
+            k=z/17
+            base=[(.68,9.3),(2.3,7.85),(4.1,8.48),(5.5,6.41),(8.2,5.15),(9.8,2.38)]
+            rays=[(x*k,(y-2.1)*k+2.1) for x,y in base]
+            shape=mirror(rays,side)
+            color=MINT if i%2==0 else PALE
+            story.path(beat,beat+4.4,shape,z,color,group,stagger=.069,thick=.51*k,
+                       opacity=.94-.11*i,fade=.28,depth=.63,depart=-2)
+            for k1,k2 in ((0,2),(1,3),(2,5)):
+                story.line(beat+.35,beat+4.15,shape[k1],shape[k2],z+.34,VIOLET,group,
+                           thick=.23*k,opacity=.70,fade=.32,depart=-2)
+            story.move(beat,group,4.0,(-side*.65,-1.2,4),(side*.7,.43,-.1),(side*2.7,2.1,3))
+
+
+def secret_weapon(story):
+    count=3
+    for ring in range(count):
+        beat=747+1.68*ring
+        z=21+ring*3
+        group=f'onda-secreta-{ring}'
+        k=z/21
+        # The wave opens as a broad crescent across the upper view and spills
+        # into the flanks, with a related reflection under the note corridor.
+        profile=[(0,9.8),(2.1,9.22),(4.2,8.85),(6.1,7.55),(8.1,5.7),(9.7,3.8),(10.5,1.05)]
+        for side in (-1,1):
+            points=mirror([(x*k,(y-2.1)*k+2.1) for x,y in profile],side)
+            story.path(beat,beat+5.25,points,z,PALE if ring==0 else MINT,group,
+                       stagger=.14,thick=(.54-ring*.07)*k,opacity=.92-ring*.11,fade=.31,depart=-7)
+            for i in range(3):
+                x=side*(4.4+i*2.5)*k
+                story.line(beat+.65+i*.23,beat+4.5,(x,-.4),(x+side*2.2,-.18),z,
+                           BLUE,group,thick=.23,opacity=.68,fade=.42,depart=-7)
+        story.move(beat,group,4.8,(0,1.7,5),(0,-.3,0),(0,1.8,-1.5))
 
 
 def write_choreography(story):
@@ -370,12 +417,11 @@ def write_choreography(story):
     charge(story,587,651)
     rush(story,651,5.1,'subida-final',(CORAL,VIOLET),'in')
     rush(story,658,3,'contraccion',(VIOLET,CORAL),'in')
-    rush(story,667,6.6,'apertura-2',(MINT,PALE))
+    fractured_ceiling(story)
     story.move(667,'segundo-combate',5.9,(0,-1,5),(0,.85,-2.2),(0,0,0))
     rush(story,687,3.7,'frase-frente-fondo',(VIOLET,MINT))
     rush(story,710,4.5,'respuesta-estribillo',(MINT,BLUE),'in')
-    rush(story,747,7.2,'onda-secreta',(PALE,MINT))
-    rush(story,751.45,5,'onda-eco',(MINT,VIOLET))
+    secret_weapon(story)
     rush(story,795,4.9,'reentrada',(CORAL,AMBER),'in')
     rush(story,827,4.65,'respuesta-final',(VIOLET,MINT),'in')
     rush(story,858.99,4.3,'cierre',(MINT,BLUE),'in')
