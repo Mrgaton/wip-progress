@@ -474,6 +474,66 @@ def response_to_audio(story, path):
             last=beat
 
 
+DROP_RANGES=((139,395),(667,767),(795,859))
+BASS_PLATE_PREFIX='placa-grave-'
+
+
+def bass_drop_panels(story, analysis_path, notes):
+    from bisect import bisect_left
+
+    accents=read(analysis_path)['transitorios']
+    note_beats=sorted({n['b'] for n in notes})
+    accents=[(e['beat_mapa'],e['intensidades'].get('grave',0)) for e in accents]
+    key_hits={139,219,267,291,315,363,667,700,747}
+    selected=[]
+    for lo,hi in DROP_RANGES:
+        candidates={round(b,3): weight for b,weight in accents
+                    if lo<=b<hi-.2 and weight>=.70}
+        for beat in key_hits:
+            if lo<=beat<hi:
+                candidates[beat]=max(1.59,candidates.get(beat,0))
+        beats=[]
+        for beat,weight in sorted(candidates.items(),key=lambda cue:-cue[1]):
+            index=bisect_left(note_beats,beat)
+            nearby=note_beats[max(0,index-1):index+1]
+            if not any(abs(beat-n)<=2.5 for n in nearby):
+                continue
+            if any(abs(beat-chosen)<.62 for chosen,_ in beats):
+                continue
+            beats.append((beat,weight))
+        selected.extend((beat,weight,lo,hi) for beat,weight in sorted(beats))
+
+    for index,(beat,weight,lo,hi) in enumerate(selected):
+        strong=weight>=1.36
+        side=(-1,1)[index%2]
+        travel=1.42 if strong else 1.11
+        earliest=795 if lo==795 else lo-travel
+        start=round(max(earliest,beat-travel),3)
+        if beat-start<.22:
+            continue
+        stop=round(min(beat+(.77 if strong else .57),hi),3)
+        anim_length=round(stop-start,3)
+        landing=round((beat-start)/anim_length,7)
+        bounce=round((beat-start+.13)/anim_length,7)
+        return_to_floor=round(min(1,(beat-start+.29)/anim_length),7)
+        group=f'{BASS_PLATE_PREFIX}{beat:.3f}'
+        color=MINT if lo==667 or beat<219 else CORAL
+        if lo==667 and beat>=747:
+            color=PALE
+        for direction in (-1,1) if strong else (side,):
+            story.plane(start,stop,direction*(3.28 if strong else 3.12),-.35,
+                        1.34 if strong else .97,2.25 if strong else 1.63,
+                        10.2 if strong else 11.4,color,group,
+                        depth=.74 if strong else .54,opacity=.93 if strong else .81,fade=.13)
+        story.animate(start,group,anim_length,offsetPosition=[
+            [0,5.1 if strong else 4.65,0,0],
+            [0,0,0,landing,'easeInQuad'],
+            [0,.16 if strong else .09,0,bounce,'easeOutQuad'],
+            [0,0,0,return_to_floor,'easeInQuad'],
+            [0,0,0,1],
+        ])
+
+
 def read(path):
     return json.loads(path.read_text(encoding='utf-8-sig'))
 
@@ -494,6 +554,7 @@ def build(source, first_cut, destination):
     story=Story()
     write_choreography(story)
     response_to_audio(story,first_cut/'wall-design'/'audio-cues.json')
+    bass_drop_panels(story,source/'acentos-para-muros.json',chart['colorNotes'])
     data=chart.setdefault('customData',{})
     data['fakeObstacles']=sorted(data.get('fakeObstacles',[])+story.walls,key=lambda w:w['b'])
     data['customEvents']=sorted(data.get('customEvents',[])+story.events,key=lambda e:e['b'])
