@@ -178,7 +178,7 @@ LETTERS={
 }
 
 
-def sign(story,text,beat,end,group,color):
+def sign(story,text,beat,end,group,color,*,snap=False):
     cell=.48
     widths=[len(LETTERS[c][0])+1 if c!=' ' else 2 for c in text]
     origin=-sum(widths)*cell/2
@@ -191,12 +191,14 @@ def sign(story,text,beat,end,group,color):
                         j+=1
                         continue
                     length=len(line[j:])-len(line[j:].lstrip('1'))
-                    story.plane(beat+(6-i)*.075,end,origin+(j+length/2)*cell,6.48+(6-i)*cell,
-                                length*cell-.055,.39,19.5,color,group,depth=.7,fade=.31,opacity=.92)
+                    entrance=beat if snap else beat+(6-i)*.075
+                    story.plane(entrance,end,origin+(j+length/2)*cell,6.48+(6-i)*cell,
+                                length*cell-.055,.39,19.5,color,group,depth=.7,fade=.10 if snap else .31,opacity=.92)
                     j+=length
         origin+=width*cell
-    story.move(beat,group,1.5,(0,1.7,6),(0,-.18,-.44),(0,0,0))
-    story.move(end-1.6,group,1.5,(0,0,0),(0,.55,2),(0,2.7,6))
+    if not snap:
+        story.move(beat,group,1.5,(0,1.7,6),(0,-.18,-.44),(0,0,0))
+    story.move(end-1.45,group,1.4,(0,0,0),(0,.22,.85),(0,1.3,4))
 
 
 def claw(story,beat,group,color,side):
@@ -260,23 +262,38 @@ def fairy_tale(story):
         drawing(story,414,443,group,paths,20)
         story.move(414,group,3.3,(side*6,2.5,5),(0,0,0),(0,0,0))
         story.move(437.8,group,4.75,(0,0,0),(side*3.6,.65,0),(side*9.5,3.9,8))
-    # Original cartoon outline. Circular ears, cheeks, two buck teeth and curled tail.
-    rat=[
-        ([(-3.65,7.45),(-3.8,9.08),(-2.42,10.01),(-.35,10.26),(1.55,10.03),(3.3,9.05),(3.58,7.42),(2.2,6.2),(0,5.82),(-2.18,6.2),(-3.65,7.45)],MINT,.37),
-        ([(-3.66,9.03),(-4.75,9.57),(-5.1,10.69),(-4.7,11.54),(-3.65,11.83),(-2.58,11.34),(-2.26,10.21)],VIOLET,.30),
-        ([(3.23,9.03),(4.33,9.7),(4.64,10.72),(4.24,11.64),(3.26,11.93),(2.24,11.44),(1.89,10.07)],VIOLET,.30),
-        ([(-2.55,8.94),(-1.9,9.22),(-1.19,8.76)],AMBER,.31),
-        ([(2.53,8.94),(1.88,9.22),(1.16,8.76)],AMBER,.31),
-        ([(-.58,7.81),(0,7.48),(.58,7.81),(-.58,7.81)],CORAL,.29),
-        ([(-.42,7.2),(-.42,6.45),(-.08,6.45),(-.08,7.2)],PALE,.18),
-        ([(.08,7.2),(.08,6.45),(.42,6.45),(.42,7.2)],PALE,.18),
-        ([(2.18,6.20),(4.10,5.2),(6.25,5.51),(7.42,6.68),(7.68,8.24),(6.68,9.28),(5.82,8.78)],MINT,.39),
+    # Draw both halves at the same instant, on the same depth plane. Keep the
+    # whole silhouette overhead, separate from the note lane and the page frame.
+    beat,end,z=440.7,453.0,20.5
+    group='cuento-rata'
+    right=[
+        ([(0,8.48),(.93,8.52),(1.70,8.28),(2.32,7.77),(2.60,7.13),
+           (2.24,6.50),(1.55,6.10),(.72,5.67),(0,5.57)],MINT,.36),
+        ([(1.70,8.28),(1.54,8.88),(1.76,9.43),(2.30,9.71),
+           (2.88,9.64),(3.25,9.27),(3.34,8.65),(3.08,8.14),(2.56,7.93)],VIOLET,.36),
+        ([(2.09,8.39),(1.98,8.78),(2.15,9.11),(2.52,9.23),
+           (2.83,9.04),(2.85,8.66),(2.61,8.40)],CORAL,.17),
+        ([(1.04,7.71),(1.34,7.60)],AMBER,.32),
+        ([(.17,6.36),(.44,6.24),(.48,5.94),(.13,5.90),(.12,6.26)],PALE,.20),
     ]
     for side in (-1,1):
-        rat.extend((mirror([(2.55,7.72+dy),(4.9,7.72+dy*1.78)],side),PALE,.18) for dy in (-.45,.05,.52))
-    drawing(story,440.7,457,'cuento-rata',rat,22)
-    story.move(440.7,'cuento-rata',2.4,(0,-1.7,11),(0,.18,-.5),(0,0,0))
-    story.move(452,'cuento-rata',5,(0,0,0),(0,1.1,4),(0,5.4,11))
+        for points,color,width in right:
+            story.path(beat,end,mirror(points,side),z,color,group,thick=width,
+                       fade=.28,depth=.36,opacity=.92)
+    story.path(beat,end,[(-.40,6.82),(0,6.65),(.40,6.82),(-.40,6.82)],z-.07,
+               CORAL,group,thick=.23,fade=.28,opacity=.91)
+    story.move(beat,group,2.25,(0,0,3.8),(0,.04,-.31),(0,0,0))
+    story.move(450.9,group,2.1,(0,0,0),(0,.35,1.8),(0,1.7,6.5))
+
+    # The small cheese wedge supplies a second readable clue without attaching
+    # unilateral lines to the face. The broken rim represents the missing bite.
+    cheese='cuento-queso'
+    story.path(445.1,453.0,[(3.75,5.28),(5.85,5.28),(5.85,6.75),(5.40,6.46),
+               (5.16,6.50),(5.04,6.75),(3.75,5.28)],22,AMBER,cheese,thick=.23,fade=.31,opacity=.86)
+    for x,y in [(4.64,5.58),(5.32,5.76)]:
+        story.path(445.1,453.0,[(x-.13,y),(x,y+.14),(x+.15,y),(x,y-.14),(x-.13,y)],
+                   21.9,CORAL,cheese,thick=.13,fade=.31,opacity=.82)
+    story.move(445.1,cheese,1.8,(.5,-.35,4),(0,.10,0),(0,0,0))
 
 
 def melodic_ribbon(story,beat,stop,group,color,index):
@@ -404,8 +421,8 @@ def write_choreography(story):
     for i,beat in enumerate((171.45,232.5,297.5,756.99)):
         special_tag(story,beat,i)
 
-    sign(story,'ROUND 2',251.07,264.5,'anuncio-ronda',AMBER)
-    sign(story,'FIGHT!',266.97,272.6,'anuncio-combate',PALE)
+    sign(story,'ROUND 2',251.07,261.95,'anuncio-ronda',AMBER)
+    sign(story,'FIGHT!',262.5,266.4,'anuncio-combate',PALE,snap=True)
     rush(story,266.97,4.5,'apertura-ronda',(CORAL,AMBER))
     story.move(313.5,'reten',7,(0,0,0),(.9,-.42,-.8),(0,-2.8,6))
     story.move(386,'escape',8.9,(0,0,0),(0,1,1),(0,3,13))
