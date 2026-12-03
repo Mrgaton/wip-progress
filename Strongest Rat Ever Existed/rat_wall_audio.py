@@ -116,7 +116,7 @@ def plot_spectrum(analysis: Analysis, used: list[Accent], output: Path):
         3, 1, figsize=(13, 8.5), layout="constrained",
         gridspec_kw={"height_ratios": [1.35, 1, 1]},
     )
-    figure.suptitle("Strongest Rat Ever Existed  /  audio y acentos de los muros", loc="left")
+    figure.suptitle("Strongest Rat Ever Existed  /  audio y acentos de los muros", x=.01, ha="left")
     for plot, (start, end, title) in zip(plots, (
         (0, analysis.duration, "Pista completa"),
         (14.2, 17.1, "Primera subida y reja segmentada"),
