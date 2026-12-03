@@ -138,8 +138,8 @@ def plot_spectrum(analysis: Analysis, used: list[Accent], output: Path):
             marks = [a.beat / BEATS_PER_SECOND for a in used if a.kind == kind and start <= a.beat / BEATS_PER_SECOND <= end]
             if marks:
                 plot.plot(
-                    marks, [1.017 + index * .026] * len(marks), linestyle="none", marker="|",
-                    markersize=4, color=color, transform=plot.get_xaxis_transform(), clip_on=False,
+                    marks, [.885 + index * .026] * len(marks), linestyle="none", marker="|",
+                    markersize=4, color=color, transform=plot.get_xaxis_transform(),
                 )
         if start == 0:
             plot.axvspan(767 / 6, 795 / 6, facecolor="white", alpha=.13, hatch="//", linewidth=0)
